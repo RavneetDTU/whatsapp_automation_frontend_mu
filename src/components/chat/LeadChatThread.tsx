@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Bot, CheckCheck, Send, UserCheck } from 'lucide-react';
+import { Bot, CheckCheck, CircleAlert, Send, UserCheck } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { ApiError, apiUrl, get, patch, post } from '../../lib/api';
 import type { Campaign, ConversationListItem, LeadDetail, Message, WatiTemplate } from '../../types';
@@ -240,9 +240,9 @@ export function LeadChatThread({ leadId, showIdentity = true }: LeadChatThreadPr
             const templateCard = msg.template_name ? templatesByName.get(msg.template_name) : undefined;
             const media = leadMedia(msg);
             const showText = Boolean(msg.body) && msg.body !== '[non-text message]';
-            const delivered = ['delivered', 'read', 'replied'].includes(
-              (msg.delivery_status || '').toLowerCase(),
-            );
+            const status = (msg.delivery_status || '').toLowerCase();
+            const failed = status === 'failed';
+            const delivered = ['delivered', 'read', 'replied', 'sent'].includes(status);
             return (
               <div key={msg.id} className={`flex min-w-0 ${isOut ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[65%] min-w-0 flex flex-col ${isOut ? 'items-end' : 'items-start'}`}>
@@ -271,7 +271,9 @@ export function LeadChatThread({ leadId, showIdentity = true }: LeadChatThreadPr
                   <div
                     className={`relative max-w-full min-w-0 overflow-hidden px-4 py-2.5 text-sm leading-relaxed shadow-sm transition-all ${
                       isOut
-                        ? 'bg-[#DCF8C6] text-slate-900 rounded-2xl rounded-tr-xs border border-[#C5E8AC]'
+                        ? failed
+                          ? 'bg-[#DCF8C6] text-slate-900 rounded-2xl rounded-tr-xs border border-rose-300'
+                          : 'bg-[#DCF8C6] text-slate-900 rounded-2xl rounded-tr-xs border border-[#C5E8AC]'
                         : 'bg-white text-slate-900 rounded-2xl rounded-tl-xs border border-slate-200/80'
                     }`}
                   >
@@ -287,12 +289,18 @@ export function LeadChatThread({ leadId, showIdentity = true }: LeadChatThreadPr
 
                     <div className="flex items-center justify-end gap-1 text-[10px] mt-1 text-slate-500 select-none">
                       <span>{format(new Date(msg.created_at), 'MMM d, yyyy HH:mm')}</span>
-                      {isOut && (
+                      {isOut && failed ? (
+                        <CircleAlert
+                          size={14}
+                          className="inline text-rose-600"
+                          aria-label="Message failed to send"
+                        />
+                      ) : isOut ? (
                         <CheckCheck
                           size={14}
                           className={`inline ${delivered ? 'text-emerald-600' : 'text-slate-400'}`}
                         />
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 </div>
