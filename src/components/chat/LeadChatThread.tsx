@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Bot, CheckCheck, CircleAlert, Send, UserCheck } from 'lucide-react';
+import { Bot, Send, UserCheck } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { ApiError, apiUrl, get, patch, post } from '../../lib/api';
 import type { Campaign, ConversationListItem, LeadDetail, Message, WatiTemplate } from '../../types';
@@ -24,6 +24,14 @@ function leadMedia(msg: Message): { kind: string; file: string } | null {
   const file = String((media as { file?: unknown }).file || '');
   if (!file.startsWith('data/')) return null;
   return { kind, file };
+}
+
+function deliveryMark(status: string): { text: string; className: string } | null {
+  if (status === 'failed') return { text: '(FAILED)', className: 'font-medium text-rose-700' };
+  if (status === 'read' || status === 'replied') return { text: '(READ)', className: 'font-medium text-blue-700' };
+  if (status === 'delivered') return { text: '(DELIVERED)', className: 'font-medium text-slate-600' };
+  if (status === 'sent' || status === 'accepted') return { text: '(UNDELIVERED)', className: 'font-medium text-slate-600' };
+  return null;
 }
 
 function getInitials(name: string): string {
@@ -242,7 +250,8 @@ export function LeadChatThread({ leadId, showIdentity = true }: LeadChatThreadPr
             const showText = Boolean(msg.body) && msg.body !== '[non-text message]';
             const status = (msg.delivery_status || '').toLowerCase();
             const failed = status === 'failed';
-            const delivered = ['delivered', 'read', 'replied', 'sent'].includes(status);
+            const mark = isOut ? deliveryMark(status) : null;
+            const when = format(new Date(msg.created_at), 'MMM d, yyyy HH:mm');
             return (
               <div key={msg.id} className={`flex min-w-0 ${isOut ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[65%] min-w-0 flex flex-col ${isOut ? 'items-end' : 'items-start'}`}>
@@ -287,20 +296,13 @@ export function LeadChatThread({ leadId, showIdentity = true }: LeadChatThreadPr
                     {showText && <MessageBody text={msg.body} />}
                     <TemplateChrome template={templateCard} part="footer" />
 
-                    <div className="flex items-center justify-end gap-1 text-[10px] mt-1 text-slate-500 select-none">
-                      <span>{format(new Date(msg.created_at), 'MMM d, yyyy HH:mm')}</span>
-                      {isOut && failed ? (
-                        <CircleAlert
-                          size={14}
-                          className="inline text-rose-600"
-                          aria-label="Message failed to send"
-                        />
-                      ) : isOut ? (
-                        <CheckCheck
-                          size={14}
-                          className={`inline ${delivered ? 'text-emerald-600' : 'text-slate-400'}`}
-                        />
+                    <div className="flex items-center justify-end gap-1.5 text-[10px] mt-1 text-slate-500 select-none">
+                      {mark ? (
+                        <span className={mark.className} title={failed ? msg.delivery_detail || 'Failed' : undefined}>
+                          {mark.text}
+                        </span>
                       ) : null}
+                      <span>{mark ? `(${when})` : when}</span>
                     </div>
                   </div>
                 </div>

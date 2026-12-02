@@ -275,6 +275,7 @@ export interface Message {
   body: string;
   wati_message_id: string | null;
   delivery_status: string | null;
+  delivery_detail?: string | null;
   template_name: string | null;
   template_params: Record<string, unknown> | null;
   created_at: string;
