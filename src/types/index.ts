@@ -209,6 +209,10 @@ export interface LeadListItem {
   campaign_name: string | null;
   branch?: string | null;
   city?: string | null;
+  age?: number | null;
+  hearing_loss_stage?: string | null;
+  booked_at?: string | null;
+  appointment?: string | null;
   status: LeadStatus;
   source?: LeadSource;
   is_old_lead?: boolean;
@@ -247,6 +251,11 @@ export interface LeadDetail {
   campaign_name: string | null;
   branch?: string | null;
   city?: string | null;
+  age?: number | null;
+  hearing_loss_stage?: string | null;
+  booked_at?: string | null;
+  appointment?: string | null;
+  reminder_template_name?: string | null;
   meta_ad_id: string | null;
   meta_ad_name: string | null;
   meta_form_fields: Record<string, unknown>;
@@ -266,6 +275,8 @@ export interface LeadUpdate {
   full_name?: string | null;
   email?: string | null;
   status?: LeadStatus | null;
+  age?: number | null;
+  hearing_loss_stage?: string | null;
 }
 
 // --- Notes ---
