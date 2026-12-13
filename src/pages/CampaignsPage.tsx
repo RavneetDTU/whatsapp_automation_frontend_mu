@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, Globe2, FileText, Users, Plus, TrendingUp, Sparkles, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useToast } from '../context/ToastContext';
-import { get, post } from '../lib/api';
-import type { Campaign, CampaignSummary } from '../types';
+import { get, patch, post } from '../lib/api';
+import type { Bot, Campaign, CampaignSummary } from '../types';
 import { ActiveBadge } from '../components/ui/Badge';
 import { Toggle } from '../components/ui/Toggle';
 import { CardSkeleton } from '../components/ui/Spinner';
@@ -202,7 +202,13 @@ export function CampaignsPage() {
     queryFn: () => get<Campaign[]>('/api/campaigns?limit=100'),
   });
 
+  const botsQuery = useQuery<Bot[]>({
+    queryKey: ['bots'],
+    queryFn: () => get<Bot[]>('/api/bots'),
+  });
+
   const campaigns = campaignsQuery.data ?? [];
+  const bots = botsQuery.data ?? [];
   const totalLeads = summaryQuery.data?.total_leads ?? 0;
   const convertedLeads = summaryQuery.data?.converted_leads ?? 0;
   const conversionRate = totalLeads > 0 ? ((convertedLeads / totalLeads) * 100).toFixed(1) : '0.0';
@@ -309,6 +315,7 @@ export function CampaignsPage() {
               <CampaignCard
                 key={campaign.id}
                 campaign={campaign}
+                bots={bots}
                 onNavigate={() => navigate(`/campaigns/${campaign.id}/leads`)}
                 onTemplateClick={() => setPickerCampaignId(campaign.id)}
                 onTemplateSetClick={() => setTemplateSetCampaignId(campaign.id)}
@@ -398,10 +405,17 @@ export function CampaignsPage() {
 
 // ─── Campaign Card (toggle removed) ──────────────────────────────────────────
 
+function botLabel(bots: Bot[], slot: number): string {
+  const bot = bots.find((item) => item.slot === slot);
+  const name = (bot?.name || '').trim();
+  return name || `Bot ${slot}`;
+}
+
 function CampaignCard({
-  campaign, onNavigate, onTemplateClick, onTemplateSetClick, onReminderClick, onMissedClick, onFollowupClick,
+  campaign, bots, onNavigate, onTemplateClick, onTemplateSetClick, onReminderClick, onMissedClick, onFollowupClick,
 }: {
   campaign: Campaign;
+  bots: Bot[];
   onNavigate: () => void;
   onTemplateClick: () => void;
   onTemplateSetClick: () => void;
@@ -409,7 +423,19 @@ function CampaignCard({
   onMissedClick: () => void;
   onFollowupClick: () => void;
 }) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
   const templateSet = campaign.template_set ?? [];
+  const assignedSlot = campaign.bot_id && campaign.bot_id >= 1 && campaign.bot_id <= 5 ? campaign.bot_id : 1;
+  const botMutation = useMutation({
+    mutationFn: (bot_id: number) => patch<Campaign>(`/api/campaigns/${campaign.id}`, { bot_id }),
+    onSuccess: (_data, bot_id) => {
+      qc.invalidateQueries({ queryKey: ['campaigns'] });
+      toast('success', `Assigned bot: ${botLabel(bots, bot_id)}`);
+    },
+    onError: (err: Error) => toast('error', err.message || 'Failed to assign bot.'),
+  });
+  const botSlots = bots.length === 5 ? bots : [1, 2, 3, 4, 5].map((slot) => bots.find((bot) => bot.slot === slot) ?? { slot, name: `Bot ${slot}` } as Bot);
   return (
     <div
       className="card p-6 flex flex-col gap-5 cursor-pointer hover:border-indigo-300 hover:shadow-elevated transition-all duration-150 group bg-white"
@@ -433,6 +459,36 @@ function CampaignCard({
           </div>
         </div>
         <ActiveBadge active={campaign.is_active} />
+      </div>
+
+      <div
+        className="space-y-1.5"
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          Assigned bot
+        </label>
+        <select
+          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800"
+          value={assignedSlot}
+          disabled={botMutation.isPending}
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onChange={(e) => {
+            e.stopPropagation();
+            const next = Number(e.target.value);
+            if (next === assignedSlot) return;
+            botMutation.mutate(next);
+          }}
+          aria-label="Assigned bot"
+        >
+          {botSlots.map((bot) => (
+            <option key={bot.slot} value={bot.slot}>
+              {botLabel(bots, bot.slot)}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Template Assignment Picker */}
