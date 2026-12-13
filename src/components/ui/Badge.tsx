@@ -4,11 +4,15 @@ import { STATUS_LABELS } from '../../lib/leadStatuses';
 const PIPELINE_COLORS: Partial<Record<LeadStatus, string>> = {
   NEW: 'bg-cyan-50 text-cyan-800 border border-cyan-200/80',
   TEMPLATE_SENT: 'bg-indigo-50 text-indigo-800 border border-indigo-200/80',
+  TEMPLATE_FAILED: 'bg-rose-50 text-rose-800 border border-rose-200/80 font-bold',
   UNREAD: 'bg-cyan-50 text-cyan-800 border border-cyan-200/80',
   WAITING_FOR_REPLY: 'bg-amber-50 text-amber-900 border border-amber-200/80 font-bold',
   BOOKED: 'bg-emerald-50 text-emerald-800 border border-emerald-200/80',
   HANDED_OFF: 'bg-slate-100 text-slate-700 border border-slate-200',
   SUPERVISOR_FOLLOWUP: 'bg-rose-50 text-rose-800 border border-rose-200/80',
+  BENEFIT_CHECK: 'bg-rose-50 text-rose-800 border border-rose-200/80',
+  BENEFIT_CHECK_SENT: 'bg-indigo-50 text-indigo-800 border border-indigo-200/80',
+  BENEFIT_CHECK_CLOSED: 'bg-slate-100 text-slate-700 border border-slate-200',
 };
 
 const CRM_POSITIVE = 'bg-emerald-50 text-emerald-800 border border-emerald-200/80';
